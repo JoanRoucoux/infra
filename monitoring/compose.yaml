@@ -4,7 +4,7 @@ services:
   # Read-only Docker API, so neither Kuma nor the Beszel agent mounts the socket. It still exposes
   # container environments, secrets included: it stays on loopback and on the internal network.
   socket-proxy:
-    image: tecnativa/docker-socket-proxy:v0.5.0
+    image: tecnativa/docker-socket-proxy:3.4
     environment:
       CONTAINERS: 1
       INFO: 1
@@ -18,7 +18,7 @@ services:
     restart: unless-stopped
 
   uptime-kuma:
-    image: louislam/uptime-kuma:2.5.7
+    image: louislam/uptime-kuma:2.5.12
     volumes:
       - uptime-kuma-data:/app/data
     networks:
@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
 
   beszel:
-    image: henrygd/beszel:0.21.1
+    image: henrygd/beszel:0.21.2
     environment:
       APP_URL: https://${METRICS_DOMAIN:?METRICS_DOMAIN must be set}
     volumes:
@@ -40,7 +40,7 @@ services:
   # Its KEY only exists once the hub has shown it: the monitoring role enables this profile then.
   beszel-agent:
     profiles: ['agent']
-    image: henrygd/beszel-agent:0.21.1
+    image: henrygd/beszel-agent:0.21.2
     network_mode: host
     environment:
       LISTEN: /beszel_socket/beszel.sock
