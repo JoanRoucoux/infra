@@ -62,4 +62,4 @@ from `tools/Dockerfile`, the same image CI uses.
   and keeps Terraform's plugins in the `infra-tf-data` volume.
 - **Git Bash rewrites paths passed to Docker.** Every script exports `MSYS_NO_PATHCONV=1` and
   converts host paths with `cygpath -m`.
-- A merge made with `GITHUB_TOKEN` triggers no `push` workflow, which is why `dependabot-auto-merge.yml` uses the `DEPENDABOT_MERGE_TOKEN` secret when it exists.
+- A merge made with `GITHUB_TOKEN` triggers no `push` workflow, which is why `dependabot-auto-merge.yml` uses the `DEPENDABOT_MERGE_TOKEN` secret when it exists. That secret only reaches runs Dependabot itself triggered, so the job checks `github.actor`: a branch update or a fix pushed by anyone else would otherwise re-arm auto-merge with `GITHUB_TOKEN`, and the merge would never build or deploy `main`.
