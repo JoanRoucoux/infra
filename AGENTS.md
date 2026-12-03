@@ -34,6 +34,10 @@ from `tools/Dockerfile`, the same image CI uses.
   dockerd, which recreates the socket, while `live-restore` keeps the proxy running. A bind mount of
   the socket file keeps the old inode, so every request got a 503 and every Kuma container monitor
   and Beszel's container stats stayed down from 2026-10-10 until the proxy was recreated.
+- **The socket proxy's `3.x` tags are not releases.** Its releases are `v0.x`; tags such as `3.4`,
+  `3.2` and `lts` are master builds named after their HAProxy base, which Dependabot reads as a
+  newer version (it proposed `v0.5.0` -> `3.4`). `dependabot.yml` ignores versions `>= 2` for that
+  image, so a genuine `v2` release would have to be bumped by hand.
 - **Docker bypasses ufw.** A port published by a container ignores ufw's rules. The OVH network
   firewall, upstream of the machine, is the real barrier; only Caddy publishes public ports.
 - **The OVH network firewall is stateless and IPv4 only.** Its rules must permit UDP replies from
