@@ -12,6 +12,9 @@ updates:
       images:
         patterns:
           - '*'
+    ignore:
+      - dependency-name: tecnativa/docker-socket-proxy
+        versions: ['>= 2']
 
   # The toolbox: its base image and its Python packages. Collections and TERRAFORM_VERSION have
   # no ecosystem Dependabot reads, and are bumped by hand.
