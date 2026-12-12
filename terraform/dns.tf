@@ -22,11 +22,3 @@ resource "ovh_domain_zone_record" "host_caa" {
   ttl       = 3600
   target    = "0 issue \"letsencrypt.org\""
 }
-
-resource "ovh_domain_zone_record" "dmarc" {
-  zone      = var.zone
-  subdomain = "_dmarc"
-  fieldtype = "TXT"
-  ttl       = 3600
-  target    = "v=DMARC1; p=reject"
-}
