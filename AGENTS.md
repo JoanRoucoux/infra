@@ -53,7 +53,7 @@ from `tools/Dockerfile`, the same image CI uses.
   containers on their old log settings until `docker compose up -d --force-recreate`.
 - **Never import a DNS record Terraform does not own.** The apex and `www` A records are now
   Terraform's (imported from OVH web hosting's) and the apex carries the CAA; the MX records still
-  serve OVH mail and stay unmanaged, as do the apex NS, SPF and TXT records. `www` has no CAA of its
+  serve OVH mail and stay unmanaged, as do the apex NS, SPF and TXT records. `_dmarc` is Terraform's: `p=reject`, because no mail is ever sent from the domain (the contact address is a Gmail one); relax it before sending from an @joanroucoux.fr address. `www` has no CAA of its
   own: a lookup climbs to the apex.
 - **A `log` in any site snippet turns on access logging for the whole shared Caddy.** Unmapped hosts
   and bare-IP scanners would then be logged with full IPs to stderr, so the global block of
