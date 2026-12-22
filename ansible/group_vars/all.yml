@@ -6,9 +6,11 @@ deploy_user: deploy
 deploy_authorized_keys:
   - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEgVvOpKLzdBRtAELIJ713x5dd3OqvVk/MOHrf/2fAzv cairn-deploy (github actions)
   - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID6dbO3hH1CxBH7PiLI5Ht7hCmG6gII4PgYIsxGbf5Bu joanroucoux-fr-deploy (github actions)
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAID8YSQ0ds8V46De10XS+gF4tVpBt+O4anSqS4oT8/h4q listo-deploy (github actions)
 
 app_env_files:
   - /srv/cairn/.env
+  - /srv/listo/.env
 
 # The batch schedule in cairn's deploy/cairn.cron is written in this timezone.
 timezone: Europe/Paris
@@ -23,6 +25,7 @@ docker_daemon:
 
 acme_email: "{{ lookup('ansible.builtin.env', 'ACME_EMAIL') }}"
 cairn_domain: cairn.joanroucoux.fr
+listo_domain: listo.joanroucoux.fr
 status_domain: status.joanroucoux.fr
 metrics_domain: metrics.joanroucoux.fr
 
