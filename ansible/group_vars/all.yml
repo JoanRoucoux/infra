@@ -1,6 +1,8 @@
 ---
 admin_user: ubuntu
-admin_authorized_key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPzcnU62vis0uRFj8CqIe/zXnRemiWtmeEh5jbxvF4ce joan.roucoux@gmail.com
+admin_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPzcnU62vis0uRFj8CqIe/zXnRemiWtmeEh5jbxvF4ce joan.roucoux@gmail.com (desktop)
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE7cA2Hu+VGifUSCw8xblwsv8B403GltoO1TbDmqLkmR joan.roucoux@gmail.com (macbook)
 
 deploy_user: deploy
 deploy_authorized_keys:
