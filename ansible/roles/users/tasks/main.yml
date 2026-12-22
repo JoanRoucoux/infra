@@ -7,10 +7,10 @@
     groups: docker
     append: true
 
-- name: Authorize the administrator key
+- name: Authorize the administrator keys
   ansible.posix.authorized_key:
     user: "{{ admin_user }}"
-    key: "{{ admin_authorized_key }}"
+    key: "{{ admin_authorized_keys | join('\n') }}"
     state: present
 
 - name: Authorize only the deploy keys for the deploy user
