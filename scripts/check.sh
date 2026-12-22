@@ -27,6 +27,7 @@ if [ -d proxy ]; then
   cat > "$dir/.env" <<'ENV'
 ACME_EMAIL=ops@example.test
 CAIRN_DOMAIN=cairn.example.test
+LISTO_DOMAIN=listo.example.test
 STATUS_DOMAIN=status.example.test
 METRICS_DOMAIN=metrics.example.test
 ENV

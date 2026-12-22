@@ -49,6 +49,12 @@ from `tools/Dockerfile`, the same image CI uses.
   certificate is `proxy_caddy-data`; a new project name starts from an empty one and re-issues all
   certificates against Let's Encrypt's rate limits. Application workflows also reload Caddy
   through the container name `proxy-caddy-1`.
+- **A service name on `edge` is a DNS name shared by every application.** Cairn owns `api` and `web`:
+  a second service of that name would receive part of its traffic, so any other application prefixes
+  its services (`listo-api`, `listo-web`).
+- **A site snippet whose hostname variable is missing breaks the whole Caddy**, every other site
+  included. The variable goes into the proxy's environment, applied by `play.sh`, before the
+  application deploys its snippet for the first time.
 - **Log rotation only applies to recreated containers.** Changing `daemon.json` leaves running
   containers on their old log settings until `docker compose up -d --force-recreate`.
 - **Never import a DNS record Terraform does not own.** The apex and `www` A records are now

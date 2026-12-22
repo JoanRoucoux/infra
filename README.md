@@ -36,9 +36,16 @@ flowchart LR
             kafka[(Kafka)]
             postgres[(PostgreSQL)]
         end
+        subgraph listo [listo]
+            listo_web[listo-web: nginx]
+            listo_api[listo-api: Spring Boot]
+            listo_postgres[(PostgreSQL)]
+        end
     end
     caddy -->|"cairn: /api/*, /webauthn/*, /login/webauthn, /logout*"| api
     caddy -->|"cairn: everything else"| web
+    caddy -->|"listo: /api/*"| listo_api
+    caddy -->|"listo: everything else"| listo_web
     caddy -->|status| kuma
     caddy -->|metrics| beszel
     api --> postgres
@@ -47,19 +54,22 @@ flowchart LR
     worker --> postgres
     batch --> postgres
     batch --> kafka
+    listo_api --> listo_postgres
     kuma --> socket
     beszel --> agent
 ```
 
-The host runs several applications, so nothing here belongs to any one of them. Three repositories
+The host runs several applications, so nothing here belongs to any one of them. Five repositories
 share it:
 
     infra        this one: the machine, the DNS, the firewall, the shared proxy, the monitoring
     cairn        the Java backend, the database schema, the batch, the Kafka worker, its routing snippet
     cairn-web    the Angular frontend and its nginx image
+    listo        the Java backend of Listo, its database schema, its routing snippet
+    listo-web    the Angular PWA of Listo and its nginx image
 
 **Terraform declares what exists at OVH** and never reaches inside the machine: the DNS records for
-`cairn`, `status` and `metrics`, a CAA record per subdomain restricting issuance to Let's Encrypt,
+`cairn`, `listo`, `status` and `metrics`, a CAA record per subdomain restricting issuance to Let's Encrypt,
 and the OVH network firewall that sits in front of the host. That firewall is stateless and IPv4
 only, which is why it carries return rules for UDP source ports 53 and 123: without them the server
 resolves no name and drifts off the clock. The VPS itself is read through a `data` source, the
@@ -72,16 +82,17 @@ compose projects this repository owns.
 
 ### What runs on the host
 
-Three independent compose projects, each restartable without touching the others:
+Four independent compose projects, each restartable without touching the others:
 
     proxy/        caddy                                    owns 80, 443 and the certificates
     monitoring/   uptime-kuma, beszel, beszel-agent, socket-proxy
     cairn/        postgres, api, web, schema, batch,       deployed from the cairn repositories
                   kafka, worker
+    listo/        postgres, listo-api, listo-web, schema   deployed from the listo repositories
 
 They meet on an external Docker network called `edge`. Caddy is on it, and so are Cairn's `api` and
-`web`. **`postgres` is not**: it stays on its project's default network, out of reach of every other
-application sharing the proxy.
+`web`, and Listo's `listo-api` and `listo-web`. **No `postgres` is**: each one stays on its project's
+default network, out of reach of every other application sharing the proxy.
 
 ### The path of a request
 
@@ -96,6 +107,10 @@ application sharing the proxy.
       |     /login/webauthn   -> api:8080
       |     /logout*          -> api:8080
       |     everything else   -> web:80     nginx, static files
+      |
+      +-- listo.joanroucoux.fr
+      |     /api/*            -> listo-api:8080   the /api prefix is stripped on the way
+      |     everything else   -> listo-web:8080   nginx, static files
       |
       +-- status.joanroucoux.fr  -> uptime-kuma:3001
       +-- metrics.joanroucoux.fr -> beszel:8090
@@ -123,7 +138,7 @@ routing snippet into `/srv/proxy/sites/`, then reload Caddy rather than restarti
 
 `cairn-web` runs the mirror workflow for its own service alone. Both scripts take the same
 `/srv/cairn/.deploy.lock`, because both edit `/srv/cairn/.env` and GitHub concurrency does not span
-repositories. A release records a deployment that worked, so the Releases page of each application
+repositories. `listo` and `listo-web` work the same way in `/srv/listo`. A release records a deployment that worked, so the Releases page of each application
 is the history of what production has run.
 
 ### Three layers of watching
@@ -153,7 +168,9 @@ Kuma's monitors live in its SQLite volume. To recreate them:
 | --- | --- | --- | --- |
 | cairn api | HTTP(s), 200, certificate expiry | `https://cairn.joanroucoux.fr/api/actuator/health` | 60 s |
 | cairn web | HTTP(s), 200 | `https://cairn.joanroucoux.fr/` | 60 s |
-| container cairn-api-1, cairn-web-1, cairn-postgres-1, cairn-kafka-1, cairn-worker-1, proxy-caddy-1 | Docker Container, host `tcp://socket-proxy:2375` | container name | 60 s |
+| listo api | HTTP(s), 200, certificate expiry | `https://listo.joanroucoux.fr/api/actuator/health` | 60 s |
+| listo web | HTTP(s), 200 | `https://listo.joanroucoux.fr/` | 60 s |
+| container cairn-api-1, cairn-web-1, cairn-postgres-1, cairn-kafka-1, cairn-worker-1, listo-listo-api-1, listo-listo-web-1, listo-postgres-1, proxy-caddy-1 | Docker Container, host `tcp://socket-proxy:2375` | container name | 60 s |
 | site | HTTP(s), 200, certificate expiry | `https://joanroucoux.fr/` | 60 s |
 | batch equity | Push | URL in `/srv/cairn/.env` as `KUMA_PUSH_EQUITY` | 73 h |
 | batch etf | Push | `KUMA_PUSH_ETF` | 73 h |
@@ -185,15 +202,16 @@ starts, before anyone else reaches them.
 
 ## Rebuilding the server from scratch
 
-The database has no off-site backup: the portfolio comes back from a CSV export taken in Cairn, and
-passkeys re-register.
+The databases have no off-site backup: the portfolio comes back from a CSV export taken in Cairn, a
+shopping list is typed again, and passkeys re-register.
 
 1. OVH manager: reinstall the VPS with Ubuntu 26.04 LTS and the `ubuntu` user's SSH key.
 2. Record the new host key (`ssh-keyscan -t ed25519 51.255.42.146`) in `DEPLOY_KNOWN_HOSTS` of
-   both applications' deploy workflows, and in `~/.ssh/known_hosts`.
+   every application's deploy workflow, and in `~/.ssh/known_hosts`.
 3. `bash scripts/play.sh --diff`.
-4. Recreate `/srv/cairn/.env` (mode 600, owner `deploy`), redeploy `cairn` then `cairn-web` by
-   running their Deploy workflows with the current `main` SHA.
+4. Recreate `/srv/cairn/.env` and `/srv/listo/.env` (mode 600, owner `deploy`), redeploy `cairn`,
+   `cairn-web`, `listo` then `listo-web` by running their Deploy workflows with the current `main`
+   SHA.
 5. Recreate the Kuma and Beszel accounts and monitors from the Monitoring section.
 
 ## Tech stack

@@ -1,5 +1,5 @@
 locals {
-  hosts     = toset(["", "www", "cairn", "status", "metrics"])
+  hosts     = toset(["", "www", "cairn", "listo", "status", "metrics"])
   caa_hosts = setsubtract(local.hosts, ["www"])
 }
 
